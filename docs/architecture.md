@@ -18,9 +18,11 @@ underlying algorithm. Operation results distinguish success, empty state,
 invalid input, allocation failure, and unsupported hardware.
 
 The utility layer provides monotonic time, online-CPU discovery, cache-line
-size discovery, and a runtime 128-bit atomic capability check. The common
-library is built as `build/liblfcommon.a`; the Phase 1 executables
-`build/test_foundation` and `build/lf_info` link against it.
+size discovery, and a runtime 128-bit atomic capability check. The memory layer
+adds per-structure hazard-pointer domains and packed tagged pointers. The
+common library is built as `build/liblfcommon.a`; the current executables
+`build/test_foundation`, `build/lf_info`, `build/test_lock_based`,
+`build/test_two_lock_queue` and `build/test_lock_free` link against it.
 
 Thread pinning, CPU-time accounting, performance counters and sanitizer runs are
 platform-specific. They will be isolated behind small adapters so the same

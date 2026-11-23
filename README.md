@@ -8,13 +8,15 @@ stacks under reproducible multi-threaded workloads.
 - **Phase 1** — environment and architecture: complete and validated.
 - **Phase 2** — lock-based implementations: complete and validated.
 - **Phase 3** — fine-grained synchronization: complete and validated.
+- **Phase 4** — lock-free structures and reclamation: complete and validated.
 
-Implemented: mutex, TTAS and TTAS-with-exponential-backoff locks driving the
-same linked-list queue and stack logic, plus a two-lock Michael-Scott-style
-queue with independent head and tail locks. `make test` now runs three
-correctness executables and a clearly labelled preliminary contention probe.
-No lock-free structures, formal benchmark harness, benchmark data or
-performance conclusions exist yet.
+Implemented: mutex, TTAS and TTAS-with-exponential-backoff locks; a two-lock
+Michael-Scott-style queue; and eight lock-free queue/stack variants using
+deferred retirement, hazard pointers and packed 64-bit tagged pointers. `make
+test` runs four correctness executables, including a mixed push/pop stress for
+lock-free reclamation, plus a clearly labelled preliminary contention probe.
+No formal benchmark harness, benchmark data or performance conclusions exist
+yet.
 
 ## Build and verify
 
@@ -35,9 +37,10 @@ From PowerShell:
 & C:\msys64\usr\bin\bash.exe -lc "export PATH=/mingw64/bin:/usr/bin:$PATH; cd '/c/Users/monik/Desktop/project/Lock-Free & Lock_based Concurrent Data Structure Implementation'; make clean; make; make info; make test"
 ```
 
-`make test` runs the Phase 1 foundation test and the Phase 2 lock-based test.
-The latter verifies mutual exclusion, FIFO/LIFO ordering and concurrent
-no-loss/no-duplicate delivery for all three lock kinds.
+`make test` runs the foundation test, the Phase 2 lock-based suite, the Phase 3
+two-lock suite, and the Phase 4 lock-free suite. The lock-free suite checks
+FIFO/LIFO ordering, no-loss/no-duplicate delivery, and overlapping mixed
+push/pop workloads for all eight variants.
 
 Observed Phase 2/3 output:
 
@@ -58,12 +61,32 @@ The probe values are single-run observations on an unpinned heterogeneous-core
 Windows host. They are **not** benchmark results and no speed claim is made
 from them. See [docs/algorithms.md](docs/algorithms.md).
 
+Observed Phase 4 output:
+
+```text
+128-bit atomics lock-free on this host: no
+  treiber-deferred     PASS
+  treiber-hp           PASS
+  tagged-treiber       PASS
+  tagged-treiber-hp    PASS
+  ms-deferred          PASS
+  ms-hp                PASS
+  tagged-ms            PASS
+  tagged-ms-hp         PASS
+Phase 4 lock-free checks: PASS (8/8 configurations)
+```
+
+These are correctness results only. Hazard-pointer reclamation uses a
+per-structure domain with 64 two-slot thread records, and tagged variants use
+a packed 64-bit address/tag word because 128-bit atomics are not lock-free on
+this host.
+
 ## Atomics and platform notes
 
 The verified host reports 8-byte atomics as lock-free and 16-byte atomics as
-**not** lock-free, with and without `-mcx16`. Therefore future tagged-pointer
-code will use a packed 64-bit pointer/tag representation, and any 128-bit path
-must return `LF_UNSUPPORTED` rather than silently using a library lock.
+**not** lock-free, with and without `-mcx16`. Tagged-pointer code therefore
+uses a packed 64-bit pointer/tag representation, and any 128-bit path must
+return `LF_UNSUPPORTED` rather than silently using a library lock.
 
 This host is Windows; Linux-only metrics (`perf` counters, `sched_setaffinity`)
 will be recorded as `N/A` here. The research target remains Linux x86-64, and

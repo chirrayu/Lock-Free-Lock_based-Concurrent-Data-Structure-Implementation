@@ -10,5 +10,9 @@ int lf_test_concurrent_queue(lf_queue_handle_t *queue, unsigned threads,
                              unsigned ops_per_thread);
 int lf_test_concurrent_stack(lf_stack_t *stack, unsigned threads,
                              unsigned ops_per_thread);
+int lf_test_mixed_queue(lf_queue_handle_t *queue, unsigned threads,
+                        unsigned ops_per_thread);
+int lf_test_mixed_stack(lf_stack_t *stack, unsigned threads,
+                        unsigned ops_per_thread);
 
 #endif

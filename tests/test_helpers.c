@@ -1,11 +1,15 @@
 #include "test_helpers.h"
 
+#include "common.h"
+#include "locks.h"
+
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
 
 #define HELPER_MAX_THREADS 64U
+#define HELPER_EMPTY_SPIN_LIMIT 50000000U
 
 static pthread_barrier_t helper_barrier;
 
@@ -178,6 +182,111 @@ done:
     return result;
 }
 
+/*
+ * Overlaps producers and consumers: every thread pushes its unique range,
+ * then removes the same number of values. This exercises hazard publication
+ * and retirement while nodes are still being allocated and linked.
+ */
+static void *helper_mixed_worker(void *arg) {
+    helper_worker_arg_t *worker_arg = (helper_worker_arg_t *)arg;
+    unsigned base = worker_arg->thread_id * worker_arg->ops_per_thread + 1U;
+    unsigned i;
+
+    (void)pthread_barrier_wait(&helper_barrier);
+    for (i = 0U; i < worker_arg->ops_per_thread; ++i) {
+        uintptr_t value = (uintptr_t)(base + i);
+        lf_status_t status = worker_arg->is_queue
+            ? lf_queue_enqueue((lf_queue_handle_t *)worker_arg->structure, value)
+            : lf_stack_push((lf_stack_t *)worker_arg->structure, value);
+        if (status != LF_OK) {
+            return (void *)1;
+        }
+    }
+
+    for (i = 0U; i < worker_arg->ops_per_thread; ++i) {
+        uintptr_t value = 0U;
+        lf_status_t status;
+        unsigned spins = 0U;
+
+        for (;;) {
+            status = worker_arg->is_queue
+                ? lf_queue_dequeue((lf_queue_handle_t *)worker_arg->structure,
+                                   &value)
+                : lf_stack_pop((lf_stack_t *)worker_arg->structure, &value);
+            if (status == LF_OK) {
+                break;
+            }
+            if (status != LF_EMPTY) {
+                return (void *)1;
+            }
+            lf_cpu_relax();
+            if (++spins == HELPER_EMPTY_SPIN_LIMIT) {
+                return (void *)1;
+            }
+        }
+        if (value == 0U || value > (uintptr_t)worker_arg->total_values) {
+            return (void *)1;
+        }
+        if (atomic_exchange_explicit(&worker_arg->seen[value],
+                                     (unsigned char)1,
+                                     memory_order_relaxed) != (unsigned char)0) {
+            return (void *)1;
+        }
+    }
+    return NULL;
+}
+
+static int helper_mixed(void *structure, int is_queue, unsigned threads,
+                        unsigned ops_per_thread) {
+    unsigned total = threads * ops_per_thread;
+    atomic_uchar *seen = (atomic_uchar *)lf_calloc((size_t)total + 1U,
+                                                  sizeof(*seen));
+    helper_worker_arg_t args[HELPER_MAX_THREADS];
+    uintptr_t value = 0U;
+    unsigned i;
+    int result = -1;
+
+    if (seen == NULL || threads > HELPER_MAX_THREADS) {
+        free(seen);
+        return -1;
+    }
+    for (i = 0U; i <= total; ++i) {
+        atomic_init(&seen[i], (unsigned char)0);
+    }
+    for (i = 0U; i < threads; ++i) {
+        args[i].structure = structure;
+        args[i].is_queue = is_queue;
+        args[i].thread_id = i;
+        args[i].ops_per_thread = ops_per_thread;
+        args[i].total_values = total;
+        args[i].seen = seen;
+    }
+
+    if (helper_run_phase(helper_mixed_worker, args, threads) != 0) {
+        goto done;
+    }
+    result = 0;
+    for (i = 1U; i <= total; ++i) {
+        if (atomic_load_explicit(&seen[i], memory_order_relaxed) !=
+            (unsigned char)1) {
+            result = -1;
+            break;
+        }
+    }
+    if (result == 0) {
+        lf_status_t status = is_queue
+            ? lf_queue_dequeue((lf_queue_handle_t *)structure, &value)
+            : lf_stack_pop((lf_stack_t *)structure, &value);
+        if (status != LF_EMPTY) {
+            result = -1;
+        }
+    }
+
+done:
+    free(seen);
+    return result;
+}
+
 int lf_test_concurrent_queue(lf_queue_handle_t *queue, unsigned threads,
                              unsigned ops_per_thread) {
     return helper_concurrent(queue, 1, threads, ops_per_thread);
@@ -186,4 +295,14 @@ int lf_test_concurrent_queue(lf_queue_handle_t *queue, unsigned threads,
 int lf_test_concurrent_stack(lf_stack_t *stack, unsigned threads,
                              unsigned ops_per_thread) {
     return helper_concurrent(stack, 0, threads, ops_per_thread);
+}
+
+int lf_test_mixed_queue(lf_queue_handle_t *queue, unsigned threads,
+                        unsigned ops_per_thread) {
+    return helper_mixed(queue, 1, threads, ops_per_thread);
+}
+
+int lf_test_mixed_stack(lf_stack_t *stack, unsigned threads,
+                        unsigned ops_per_thread) {
+    return helper_mixed(stack, 0, threads, ops_per_thread);
 }

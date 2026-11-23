@@ -59,7 +59,7 @@ later phase.
   a measurement question for Phase 7/8, not an assumption.
 - The queue/stack logic is identical across lock kinds, so any difference
   later comes from the lock, not from the structure.
-- No lock-free code exists yet.
+- Lock-free variants of the queue and stack are added in Phase 4.
 
 ## Phase 3 — two-lock Michael-Scott-style queue
 
@@ -101,3 +101,82 @@ varied between roughly 20.9M and 23.6M ops/s across implementations. Threads
 were not pinned, and the host uses heterogeneous cores, so these numbers must
 not be interpreted as a controlled comparison. Phase 7/8 supplies the real
 methodology.
+
+## Phase 4 — lock-free stacks and queues
+
+### Variants
+
+`include/lock_free.h` exposes eight configurations, all using the same queue
+and stack adapters as the lock-based phases:
+
+| Structure | Reclamation | Pointer representation |
+|---|---|---|
+| `treiber-deferred` | deferred until destroy | untagged `_Atomic(void *)` |
+| `treiber-hp` | hazard pointers | untagged `_Atomic(void *)` |
+| `tagged-treiber` | deferred until destroy | packed 64-bit pointer + 16-bit tag |
+| `tagged-treiber-hp` | hazard pointers | packed 64-bit pointer + 16-bit tag |
+| `ms-deferred` | deferred until destroy | untagged `_Atomic(void *)` |
+| `ms-hp` | hazard pointers | untagged `_Atomic(void *)` |
+| `tagged-ms` | deferred until destroy | packed 64-bit pointer + 16-bit tag |
+| `tagged-ms-hp` | hazard pointers | packed 64-bit pointer + 16-bit tag |
+
+The plain **Treiber stack** publishes a fully initialized node with a
+release CAS; `pop` uses an acquiring CAS to advance `top` and then reads the
+removed node. The plain **Michael-Scott queue** keeps a dummy head and uses the
+standard two-step enqueue (link node, then swing tail) and one-step dequeue
+(swing head, then read `next->value`).
+
+### Hazard pointers
+
+`src/memory/hazard.c` implements a per-structure hazard domain:
+
+- 64 thread slots, each with 2 hazard records (`LF_HP_MAX_THREADS`,
+  `LF_HP_PER_THREAD`).
+- A thread publishes a candidate node with a sequentially consistent store,
+  re-reads the source pointer, and only then dereferences it. This is the
+  publish-then-validate rule that prevents use-after-free.
+- Retired nodes are stored on an intrusive list whose first field is
+  `retire_next`; no wrapper allocation is needed. A scan at
+  `LF_HP_RETIRE_LIMIT` frees only nodes absent from every hazard record.
+- Slot claims use a per-thread nonzero token, not a boolean. If a domain is
+  destroyed and a new one happens to reuse the same address, a stale
+  thread-local entry cannot inherit another thread's slot claim.
+- Domains are per data structure, so destroying one queue cannot free nodes
+  belonging to another.
+
+The non-hazard variants use the same retire lists but never scan; memory is
+reclaimed only when the structure is destroyed. This is intentionally simple
+and correct, but has unbounded peak memory. It is included to isolate the cost
+of reclamation in later benchmarks.
+
+### Tagged pointers and the 128-bit gate
+
+This host reports `__atomic_always_lock_free(16, 0) == 0` and
+`lf_atomic_128_is_lock_free() == 0`, even with `-mcx16`. The tagged variants
+therefore pack a 48-bit address and a 16-bit tag into one 64-bit word
+(`src/memory/tagged.c`). Addresses outside the 48-bit mask return
+`LF_UNSUPPORTED` instead of silently falling back to a library lock. The tag
+increments on publication and is incremented again by consumers; it detects
+stale pointers for up to 65,536 updates, but it wraps, so it is **not** a
+permanent ABA proof. Hazard-pointer variants additionally prevent immediate
+address reuse. No 128-bit CAS path is implemented or claimed.
+
+### Validation
+
+`tests/test_lock_free.c` checks every variant with:
+
+1. Sequential LIFO/FIFO order, `LF_EMPTY`, and `LF_INVALID`.
+2. 8 threads inserting 5,000 unique values each, followed by 8 threads
+   removing them; an atomic bitmap detects loss, duplication or bad values.
+3. A **mixed** workload with 16 threads, each pushing 2,000 unique values and
+   then removing 2,000 values while other threads are still pushing. This is
+   the test that exercises hazard publication, retirement, and ABA-sensitive
+   paths with overlapping allocation and reclamation. The final structure must
+   be empty and every value must be removed exactly once.
+
+Observed result: 8/8 configurations PASS with zero compiler warnings, plus 10
+repeated runs of the entire suite and 10 additional repeated runs of the
+lock-free suite. This is correctness evidence on the Windows/MSYS2 development
+host, not a proof of linearizability. ThreadSanitizer, `perf`, and Linux CPU
+pinning are unavailable here; those checks remain for a documented Linux host.
+No throughput or scalability claim is made in this phase.
