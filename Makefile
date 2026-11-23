@@ -8,9 +8,11 @@ BUILD_DIR := build
 LIB_SRC := $(wildcard src/common/*.c src/locks/*.c src/queues/*.c src/stacks/*.c)
 LIB_OBJ := $(patsubst %.c,$(BUILD_DIR)/%.o,$(LIB_SRC))
 LIB := $(BUILD_DIR)/liblfcommon.a
+HELPER_OBJ := $(BUILD_DIR)/tests/test_helpers.o
 FOUNDATION_BIN := $(BUILD_DIR)/test_foundation
 INFO_BIN := $(BUILD_DIR)/lf_info
 LOCK_BIN := $(BUILD_DIR)/test_lock_based
+TWO_LOCK_BIN := $(BUILD_DIR)/test_two_lock_queue
 
 .PHONY: all clean test info stress benchmark analyze sanitize help
 
@@ -32,15 +34,20 @@ $(INFO_BIN): tests/lf_info.c $(LIB)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
-$(LOCK_BIN): tests/test_lock_based.c $(LIB)
+$(LOCK_BIN): tests/test_lock_based.c $(HELPER_OBJ) $(LIB)
 	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(HELPER_OBJ) $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
--include $(LIB_OBJ:.o=.d)
+$(TWO_LOCK_BIN): tests/test_two_lock_queue.c $(HELPER_OBJ) $(LIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(HELPER_OBJ) $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
-test: all $(FOUNDATION_BIN) $(LOCK_BIN)
+-include $(LIB_OBJ:.o=.d) $(HELPER_OBJ:.o=.d)
+
+test: all $(FOUNDATION_BIN) $(LOCK_BIN) $(TWO_LOCK_BIN)
 	$(FOUNDATION_BIN)
 	$(LOCK_BIN)
+	$(TWO_LOCK_BIN)
 
 info: all $(INFO_BIN)
 	$(INFO_BIN)

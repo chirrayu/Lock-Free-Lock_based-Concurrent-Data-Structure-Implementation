@@ -60,3 +60,44 @@ later phase.
 - The queue/stack logic is identical across lock kinds, so any difference
   later comes from the lock, not from the structure.
 - No lock-free code exists yet.
+
+## Phase 3 — two-lock Michael-Scott-style queue
+
+### Algorithm
+
+`src/queues/two_lock_queue.c` keeps a dummy head and a tail pointer, with two
+independent `pthread_mutex_t` objects:
+
+- `enqueue` locks **only** `tail_lock`, links `tail->next = node` with a
+  release store, then advances `tail`.
+- `dequeue` locks **only** `head_lock`, loads `head->next` with an acquire
+  load, copies the value, advances `head` to the dequeued node and frees the
+  old dummy.
+
+`tail` is deliberately **not** updated by dequeue. When the queue empties,
+`head` and `tail` refer to the same dummy node. This is what allows the two
+operations to use disjoint locks: there is no state transition requiring both
+locks simultaneously.
+
+### C11 memory-model detail
+
+`next` is `_Atomic(node *)`. An enqueuer (holding `tail_lock`) and a dequeuer
+(holding `head_lock`) can access the dummy node's `next` at the same time, so a
+plain pointer would be a data race. The release store / acquire load pair both
+avoids the race and publishes `node->value`. Freeing the old dummy is safe:
+once `head->next` is non-NULL, `tail` can no longer point to that old dummy.
+
+### Validation
+
+`tests/test_two_lock_queue.c` runs the shared FIFO and concurrent-integrity
+helpers, then performs a **preliminary** contention probe comparing the
+single-lock mutex queue with the two-lock queue at 1, 2, 4 and 8 threads. The
+probe is a single untimed-instrumentation-free run per point and is recorded
+only to demonstrate measurement variability; it is not benchmark data and no
+performance conclusion is drawn from it. Five consecutive runs produced, for
+example, 8-thread rates between roughly 2.8M and 3.0M ops/s for the mutex
+queue and 4.1M to 4.5M ops/s for the two-lock queue, while 1-thread results
+varied between roughly 20.9M and 23.6M ops/s across implementations. Threads
+were not pinned, and the host uses heterogeneous cores, so these numbers must
+not be interpreted as a controlled comparison. Phase 7/8 supplies the real
+methodology.
