@@ -5,10 +5,11 @@ stacks under reproducible multi-threaded workloads.
 
 ## Status
 
-Phase 1 (environment and architecture) is complete and validated on the host
-recorded in [docs/environment.md](docs/environment.md). The common status codes,
-opaque queue/stack adapters, monotonic timing, CPU/cache-line discovery and
-128-bit capability probe are in place. No algorithm implementations, benchmark
+- **Phase 1** — environment and architecture: complete and validated.
+- **Phase 2** — lock-based implementations: complete and validated.
+
+Implemented: mutex, TTAS and TTAS-with-exponential-backoff locks driving the
+same linked-list queue and stack logic. No lock-free structures, benchmark
 harness, benchmark data or performance claims exist yet.
 
 ## Build and verify
@@ -21,6 +22,7 @@ make clean
 make
 make info
 make test
+make stress
 ```
 
 From PowerShell:
@@ -29,10 +31,18 @@ From PowerShell:
 & C:\msys64\usr\bin\bash.exe -lc "export PATH=/mingw64/bin:/usr/bin:$PATH; cd '/c/Users/monik/Desktop/project/Lock-Free & Lock_based Concurrent Data Structure Implementation'; make clean; make; make info; make test"
 ```
 
-`make test` builds and runs `tests/test_foundation.c`, which starts all workers
-at a pthread barrier, performs atomic increments, and verifies that no update
-or thread slot was lost. `make info` prints the actually observed compiler,
-CPU, cache-line and atomic-capability values.
+`make test` runs the Phase 1 foundation test and the Phase 2 lock-based test.
+The latter verifies mutual exclusion, FIFO/LIFO ordering and concurrent
+no-loss/no-duplicate delivery for all three lock kinds.
+
+Observed Phase 2 output:
+
+```text
+  mutex          PASS
+  ttas           PASS
+  ttas-backoff   PASS
+Phase 2 lock-based checks: PASS (3/3 configurations)
+```
 
 ## Atomics and platform notes
 
@@ -54,7 +64,7 @@ tests/    correctness and stress executables
 benchmarks/ experiment configurations
 results/  raw data, processed tables, reports, graphs
 analysis/ Pandas/Matplotlib processing
-docs/     architecture, environment, methodology, results
+docs/     architecture, environment, algorithms, results
 ```
 
 ## Integrity policy

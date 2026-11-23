@@ -5,17 +5,18 @@ LDFLAGS ?= -pthread
 LDLIBS ?= -latomic
 
 BUILD_DIR := build
-COMMON_SRC := $(wildcard src/common/*.c)
-COMMON_OBJ := $(patsubst %.c,$(BUILD_DIR)/%.o,$(COMMON_SRC))
-COMMON_LIB := $(BUILD_DIR)/liblfcommon.a
+LIB_SRC := $(wildcard src/common/*.c src/locks/*.c src/queues/*.c src/stacks/*.c)
+LIB_OBJ := $(patsubst %.c,$(BUILD_DIR)/%.o,$(LIB_SRC))
+LIB := $(BUILD_DIR)/liblfcommon.a
 FOUNDATION_BIN := $(BUILD_DIR)/test_foundation
 INFO_BIN := $(BUILD_DIR)/lf_info
+LOCK_BIN := $(BUILD_DIR)/test_lock_based
 
 .PHONY: all clean test info stress benchmark analyze sanitize help
 
-all: $(COMMON_LIB)
+all: $(LIB)
 
-$(COMMON_LIB): $(COMMON_OBJ)
+$(LIB): $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(AR) rcs $@ $^
 
@@ -23,24 +24,29 @@ $(BUILD_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-$(FOUNDATION_BIN): tests/test_foundation.c $(COMMON_LIB)
+$(FOUNDATION_BIN): tests/test_foundation.c $(LIB)
 	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(COMMON_LIB) $(LDFLAGS) $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
-$(INFO_BIN): tests/lf_info.c $(COMMON_LIB)
+$(INFO_BIN): tests/lf_info.c $(LIB)
 	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(COMMON_LIB) $(LDFLAGS) $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
--include $(COMMON_OBJ:.o=.d)
+$(LOCK_BIN): tests/test_lock_based.c $(LIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
-test: all $(FOUNDATION_BIN)
+-include $(LIB_OBJ:.o=.d)
+
+test: all $(FOUNDATION_BIN) $(LOCK_BIN)
 	$(FOUNDATION_BIN)
+	$(LOCK_BIN)
 
 info: all $(INFO_BIN)
 	$(INFO_BIN)
 
 stress: test
-	@echo "Stress tests will be added with the concurrent implementations."
+	@echo "Phase 2 stress: test_lock_based executes 8 threads x 5000 operations per configuration."
 
 benchmark: all
 	@echo "Benchmark harness will be added after correctness-tested structures."
