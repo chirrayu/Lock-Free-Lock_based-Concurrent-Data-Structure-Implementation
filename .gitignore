@@ -1,0 +1,21 @@
+# Build artifacts
+build/
+*.o
+*.d
+*.a
+*.exe
+*.obj
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Transient benchmark files
+results/raw/*.tmp
