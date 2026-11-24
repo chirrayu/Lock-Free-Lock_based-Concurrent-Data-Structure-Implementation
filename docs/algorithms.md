@@ -50,8 +50,8 @@ kind:
    or out-of-range value.
 
 Observed result: 3/3 configurations PASS, including 20 consecutive repeated
-runs of the concurrent test. No performance claim is made; benchmarks are a
-later phase.
+runs of the concurrent test. The formal timing harness and its experiment
+matrix are documented in [methodology.md](methodology.md).
 
 ### Known limitations
 
@@ -99,8 +99,8 @@ example, 8-thread rates between roughly 2.8M and 3.0M ops/s for the mutex
 queue and 4.1M to 4.5M ops/s for the two-lock queue, while 1-thread results
 varied between roughly 20.9M and 23.6M ops/s across implementations. Threads
 were not pinned, and the host uses heterogeneous cores, so these numbers must
-not be interpreted as a controlled comparison. Phase 7/8 supplies the real
-methodology.
+not be interpreted as a controlled comparison. The controlled methodology and
+data-validation rules are in [methodology.md](methodology.md).
 
 ## Phase 4 — lock-free stacks and queues
 

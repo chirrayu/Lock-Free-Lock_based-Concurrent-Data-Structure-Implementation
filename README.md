@@ -9,14 +9,22 @@ stacks under reproducible multi-threaded workloads.
 - **Phase 2** — lock-based implementations: complete and validated.
 - **Phase 3** — fine-grained synchronization: complete and validated.
 - **Phase 4** — lock-free structures and reclamation: complete and validated.
+- **Phase 5** — benchmark harness, measured Windows/MSYS2 pilot, and validated
+  analysis: complete.
 
 Implemented: mutex, TTAS and TTAS-with-exponential-backoff locks; a two-lock
 Michael-Scott-style queue; and eight lock-free queue/stack variants using
 deferred retirement, hazard pointers and packed 64-bit tagged pointers. `make
 test` runs four correctness executables, including a mixed push/pop stress for
 lock-free reclamation, plus a clearly labelled preliminary contention probe.
-No formal benchmark harness, benchmark data or performance conclusions exist
-yet.
+
+A C11 benchmark harness now records throughput, histogram-estimated latency
+percentiles, CPU-time fairness, memory, and availability-flagged system metrics
+for configurable implementations, thread counts, workloads, seeds, warmups,
+repetitions, and pin modes. A validated 720-row Windows/MSYS2 pilot and 27-row
+pinning probe are in `results/raw/`; the generated report is
+[docs/results.md](docs/results.md). These are host-specific observations, not
+Linux performance claims.
 
 ## Build and verify
 
@@ -29,6 +37,10 @@ make
 make info
 make test
 make stress
+make benchmark
+bash benchmarks/run_windows_pilot.sh
+bash benchmarks/run_pin_probe.sh
+make analyze
 ```
 
 From PowerShell:
@@ -91,6 +103,38 @@ return `LF_UNSUPPORTED` rather than silently using a library lock.
 This host is Windows; Linux-only metrics (`perf` counters, `sched_setaffinity`)
 will be recorded as `N/A` here. The research target remains Linux x86-64, and
 final performance claims require experiments on a documented Linux machine.
+
+## Phase 5 — benchmark and analysis
+
+The executed pilot used 6 implementations, thread counts 1/2/4/8, three
+workloads, 1,000,000 operations per thread, 1,024 initial values, seed 12345,
+and 10 repetitions per configuration: 720 measured rows in total. A separate
+27-row probe exercised requested pin modes `none`, `sequential`, and `spread`
+with 8 threads.
+
+Observed validation output:
+
+```text
+pilot_rows_validated=720
+summary_rows=72
+pin_rows_validated=27
+```
+
+Descriptive observations from that Windows/MSYS2 dataset:
+
+```text
+Highest mean balanced throughput: mutex-queue, 1 thread, 11,969,383 ops/s
+Lowest mean balanced p99 latency: mutex-queue, 1 thread, 126.9 ns
+Largest mean peak RSS: tagged-ms-hp, 8 threads, producer-heavy, 133,133 KiB
+```
+
+Latency percentiles are bounded-memory histogram estimates. `cpu_utilization`
+is written as `N/A` when coarse Windows CPU-time quantization would make it
+physically impossible. CAS counts, cache-miss counters, and Linux context
+switches are `N/A` on this host. See [docs/methodology.md](docs/methodology.md)
+for the full protocol and [docs/results.md](docs/results.md) for tables and
+figures. `benchmarks/run_linux_full.sh` is an unexecuted template for the
+Linux research target.
 
 ## Layout
 

@@ -2,10 +2,15 @@ CC = gcc
 CPPFLAGS ?= -Iinclude
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -pthread
 LDFLAGS ?= -pthread
-LDLIBS ?= -latomic
+UNAME_S := $(shell uname -s)
+ifneq (,$(findstring MINGW,$(UNAME_S)))
+LDLIBS ?= -latomic -lpsapi -lm
+else
+LDLIBS ?= -latomic -lm
+endif
 
 BUILD_DIR := build
-LIB_SRC := $(wildcard src/common/*.c src/locks/*.c src/memory/*.c src/queues/*.c src/stacks/*.c)
+LIB_SRC := $(wildcard src/common/*.c src/locks/*.c src/memory/*.c src/benchmark/benchmark.c src/queues/*.c src/stacks/*.c)
 LIB_OBJ := $(patsubst %.c,$(BUILD_DIR)/%.o,$(LIB_SRC))
 LIB := $(BUILD_DIR)/liblfcommon.a
 HELPER_OBJ := $(BUILD_DIR)/tests/test_helpers.o
@@ -14,8 +19,9 @@ INFO_BIN := $(BUILD_DIR)/lf_info
 LOCK_BIN := $(BUILD_DIR)/test_lock_based
 TWO_LOCK_BIN := $(BUILD_DIR)/test_two_lock_queue
 LOCK_FREE_BIN := $(BUILD_DIR)/test_lock_free
+BENCH_BIN := $(BUILD_DIR)/lf_benchmark
 
-.PHONY: all clean test info stress benchmark analyze sanitize help
+.PHONY: all clean test info stress benchmark benchmark-smoke analyze sanitize help
 
 all: $(LIB)
 
@@ -47,6 +53,10 @@ $(LOCK_FREE_BIN): tests/test_lock_free.c $(HELPER_OBJ) $(LIB_OBJ) $(LIB)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(HELPER_OBJ) $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
+$(BENCH_BIN): src/benchmark/main.c $(LIB_OBJ) $(LIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
+
 -include $(LIB_OBJ:.o=.d) $(HELPER_OBJ:.o=.d)
 
 test: all $(FOUNDATION_BIN) $(LOCK_BIN) $(TWO_LOCK_BIN) $(LOCK_FREE_BIN)
@@ -61,11 +71,18 @@ info: all $(INFO_BIN)
 stress: test
 	@echo "Correctness stress: lock-based, two-lock and lock-free suites include concurrent and mixed push/pop workloads."
 
-benchmark: all
-	@echo "Benchmark harness will be added after correctness-tested structures."
+benchmark: all $(BENCH_BIN)
+	@mkdir -p results/raw
+	@echo "Benchmark binary: $(BENCH_BIN)"
+	@$(BENCH_BIN) --list
+
+benchmark-smoke: all $(BENCH_BIN)
+	@mkdir -p results/smoke
+	$(BENCH_BIN) --impl mutex-queue --threads 2 --ops 10000 --warmups 0 --reps 1 --out results/smoke/smoke.csv --label smoke
 
 analyze:
-	@echo "Analysis pipeline will be added with benchmark output schemas."
+	@mkdir -p results/tables results/figures
+	python analysis/analyze.py
 
 sanitize:
 	@echo "ThreadSanitizer runs require a native Linux toolchain; this MSYS2/MinGW build does not provide it."
@@ -74,4 +91,4 @@ clean:
 	$(RM) -r $(BUILD_DIR)
 
 help:
-	@echo 'Targets: all, clean, test, info, stress, benchmark, analyze, sanitize, help'
+	@echo 'Targets: all, clean, test, info, stress, benchmark, benchmark-smoke, analyze, sanitize, help'

@@ -16,6 +16,9 @@ typedef enum {
 } lf_status_t;
 
 uint64_t lf_monotonic_ns(void);
+uint64_t lf_thread_cpu_ns(void);
+int lf_process_peak_rss_kb(uint64_t *peak_kb);
+int lf_process_context_switches(uint64_t *voluntary, uint64_t *nonvoluntary);
 unsigned lf_logical_cpu_count(void);
 unsigned lf_cache_line_size(void);
 int lf_atomic_128_is_lock_free(void);

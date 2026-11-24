@@ -11,8 +11,28 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <psapi.h>
 #elif defined(__linux__)
 #include <unistd.h>
+#endif
+
+#ifdef _WIN32
+static uint64_t qpc_ticks_to_ns(LARGE_INTEGER counter,
+                                LARGE_INTEGER frequency) {
+    uint64_t hz = (uint64_t)frequency.QuadPart;
+    uint64_t ticks;
+    uint64_t seconds;
+    uint64_t remainder;
+
+    if (hz == 0U) {
+        return 0U;
+    }
+    ticks = (uint64_t)counter.QuadPart;
+    seconds = ticks / hz;
+    remainder = ticks % hz;
+    return seconds * UINT64_C(1000000000) +
+           (remainder * UINT64_C(1000000000)) / hz;
+}
 #endif
 
 uint64_t lf_monotonic_ns(void) {
@@ -21,10 +41,9 @@ uint64_t lf_monotonic_ns(void) {
     LARGE_INTEGER frequency;
     if (!QueryPerformanceCounter(&counter) ||
         !QueryPerformanceFrequency(&frequency) || frequency.QuadPart <= 0) {
-        return 0;
+        return 0U;
     }
-    return ((uint64_t)counter.QuadPart * UINT64_C(1000000000)) /
-           (uint64_t)frequency.QuadPart;
+    return qpc_ticks_to_ns(counter, frequency);
 #else
     struct timespec now;
     if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
@@ -32,6 +51,116 @@ uint64_t lf_monotonic_ns(void) {
     }
     return (uint64_t)now.tv_sec * UINT64_C(1000000000) +
            (uint64_t)now.tv_nsec;
+#endif
+}
+
+#ifdef _WIN32
+static uint64_t filetime_to_ns(const FILETIME *value) {
+    ULARGE_INTEGER wide;
+    wide.LowPart = value->dwLowDateTime;
+    wide.HighPart = value->dwHighDateTime;
+    return (uint64_t)wide.QuadPart * UINT64_C(100);
+}
+#endif
+
+uint64_t lf_thread_cpu_ns(void) {
+#ifdef _WIN32
+    FILETIME creation;
+    FILETIME exit_time;
+    FILETIME kernel;
+    FILETIME user;
+
+    if (!GetThreadTimes(GetCurrentThread(), &creation, &exit_time, &kernel,
+                        &user)) {
+        return 0U;
+    }
+    return filetime_to_ns(&kernel) + filetime_to_ns(&user);
+#elif defined(__linux__)
+    struct timespec now;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now) != 0) {
+        return 0U;
+    }
+    return (uint64_t)now.tv_sec * UINT64_C(1000000000) + (uint64_t)now.tv_nsec;
+#else
+    return 0U;
+#endif
+}
+
+int lf_process_peak_rss_kb(uint64_t *peak_kb) {
+    if (peak_kb == NULL) {
+        return -1;
+    }
+#ifdef _WIN32
+    {
+        PROCESS_MEMORY_COUNTERS counters;
+        if (!GetProcessMemoryInfo(GetCurrentProcess(), &counters,
+                                  sizeof(counters))) {
+            return -1;
+        }
+        *peak_kb = (uint64_t)counters.PeakWorkingSetSize / UINT64_C(1024);
+        return 0;
+    }
+#elif defined(__linux__)
+    {
+        FILE *status = fopen("/proc/self/status", "r");
+        char line[256];
+
+        if (status == NULL) {
+            return -1;
+        }
+        while (fgets(line, sizeof(line), status) != NULL) {
+            if (strncmp(line, "VmHWM:", 6) == 0) {
+                unsigned long long value = 0ULL;
+                if (sscanf(line + 6, "%llu", &value) == 1) {
+                    *peak_kb = (uint64_t)value;
+                    (void)fclose(status);
+                    return 0;
+                }
+            }
+        }
+        (void)fclose(status);
+        return -1;
+    }
+#else
+    return -1;
+#endif
+}
+
+int lf_process_context_switches(uint64_t *voluntary,
+                                uint64_t *nonvoluntary) {
+    if (voluntary == NULL || nonvoluntary == NULL) {
+        return -1;
+    }
+#ifdef __linux__
+    {
+        FILE *status = fopen("/proc/self/status", "r");
+        char line[256];
+        int found = 0;
+
+        if (status == NULL) {
+            return -1;
+        }
+        while (fgets(line, sizeof(line), status) != NULL) {
+            unsigned long long value = 0ULL;
+            if (strncmp(line, "voluntary_ctxt_switches:", 24) == 0) {
+                if (sscanf(line + 24, "%llu", &value) == 1) {
+                    *voluntary = (uint64_t)value;
+                    ++found;
+                }
+            } else if (strncmp(line, "nonvoluntary_ctxt_switches:", 27) == 0) {
+                if (sscanf(line + 27, "%llu", &value) == 1) {
+                    *nonvoluntary = (uint64_t)value;
+                    ++found;
+                }
+            }
+        }
+        (void)fclose(status);
+        return found == 2 ? 0 : -1;
+    }
+#else
+    (void)voluntary;
+    (void)nonvoluntary;
+    return -1;
 #endif
 }
 

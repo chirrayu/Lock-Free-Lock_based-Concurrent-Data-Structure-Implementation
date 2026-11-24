@@ -36,6 +36,9 @@ installed with `mingw-w64-x86_64-toolchain`, `make`,
 | `__atomic_always_lock_free(16, 0)` | `0` |
 | `lf_atomic_128_is_lock_free()` | `0` ("no"), with and without `-mcx16` |
 | Link dependency for 16-byte atomics | requires `-latomic` after the object file |
+| Windows peak-memory API | `GetProcessMemoryInfo` from `psapi.dll` is linked on MinGW builds |
+| Benchmark math dependency | `-lm` is linked for the CPU-variance square root |
+| Windows thread CPU clock | coarse/quantized: short runs can report `0`; longer probes advanced in 15.625 ms steps |
 
 Consequence for design: 16-byte compare-and-swap must **not** be described as
 lock-free on this host. The Phase 4 tagged-pointer implementation will use a

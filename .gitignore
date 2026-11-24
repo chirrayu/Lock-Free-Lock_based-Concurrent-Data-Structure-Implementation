@@ -19,3 +19,5 @@ Thumbs.db
 
 # Transient benchmark files
 results/raw/*.tmp
+results/smoke/
+results/timing/
