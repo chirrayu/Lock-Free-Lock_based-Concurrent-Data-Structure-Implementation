@@ -11,6 +11,8 @@ stacks under reproducible multi-threaded workloads.
 - **Phase 4** — lock-free structures and reclamation: complete and validated.
 - **Phase 5** — benchmark harness, measured Windows/MSYS2 pilot, and validated
   analysis: complete.
+- **Phase 6** — Linux validation protocol and final report: delivered; Linux
+  execution is pending a documented Linux host.
 
 Implemented: mutex, TTAS and TTAS-with-exponential-backoff locks; a two-lock
 Michael-Scott-style queue; and eight lock-free queue/stack variants using
@@ -134,7 +136,9 @@ physically impossible. CAS counts, cache-miss counters, and Linux context
 switches are `N/A` on this host. See [docs/methodology.md](docs/methodology.md)
 for the full protocol and [docs/results.md](docs/results.md) for tables and
 figures. `benchmarks/run_linux_full.sh` is an unexecuted template for the
-Linux research target.
+Linux research target. The consolidated [final report](docs/final_report.md)
+and [Linux validation protocol](docs/linux_validation.md) state exactly what is
+and is not evidenced here.
 
 ## Layout
 
@@ -145,7 +149,7 @@ tests/    correctness and stress executables
 benchmarks/ experiment configurations
 results/  raw data, processed tables, reports, graphs
 analysis/ Pandas/Matplotlib processing
-docs/     architecture, environment, algorithms, results
+docs/     architecture, environment, algorithms, methodology, results, final report, Linux protocol
 ```
 
 ## Integrity policy

@@ -85,7 +85,8 @@ analyze:
 	python analysis/analyze.py
 
 sanitize:
-	@echo "ThreadSanitizer runs require a native Linux toolchain; this MSYS2/MinGW build does not provide it."
+	@echo "ThreadSanitizer requires a native Linux toolchain; use benchmarks/run_tsan_linux.sh there."
+	@echo "No sanitizer result is claimed from this MSYS2/MinGW host."
 
 clean:
 	$(RM) -r $(BUILD_DIR)
