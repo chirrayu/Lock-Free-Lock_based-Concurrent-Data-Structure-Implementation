@@ -20,8 +20,11 @@ typedef struct lf_hazard_domain lf_hazard_domain_t;
 lf_hazard_domain_t *lf_hazard_domain_create(void);
 void lf_hazard_domain_destroy(lf_hazard_domain_t *domain);
 
-/* Lazily claims a slot for the calling thread; -1 when no slot is available. */
+/* Lazily claims a slot for one operation; -1 when no slot is available. */
 int lf_hp_slot(lf_hazard_domain_t *domain);
+
+/* Returns an operation's slot after clearing its hazard pointers. */
+void lf_hp_release(lf_hazard_domain_t *domain, int slot);
 
 void lf_hp_set(lf_hazard_domain_t *domain, int slot, unsigned index, void *ptr);
 void lf_hp_clear(lf_hazard_domain_t *domain, int slot, unsigned index);

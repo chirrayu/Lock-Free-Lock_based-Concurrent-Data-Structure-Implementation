@@ -1,0 +1,14 @@
+# Keep source, scripts, documents, and generated CSVs in LF form in Git.
+# CRLF in the Windows working tree is normalized on add, and shell scripts keep
+# LF line endings so Bash can execute them.
+* text=auto
+.gitattributes text eol=lf
+.gitignore text eol=lf
+Makefile text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+*.png binary

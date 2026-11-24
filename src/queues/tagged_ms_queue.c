@@ -90,6 +90,7 @@ static lf_status_t tagged_ms_enqueue(void *context, uintptr_t value) {
                                     (uint16_t)(lf_tagged_tag(packed_next) + 1U),
                                     &desired);
             if (status != LF_OK) {
+                lf_hp_release(queue->domain, slot);
                 free(node);
                 return status;
             }
@@ -106,6 +107,7 @@ static lf_status_t tagged_ms_enqueue(void *context, uintptr_t value) {
             if (queue->use_hp) {
                 lf_hp_clear(queue->domain, slot, 0);
             }
+            lf_hp_release(queue->domain, slot);
             return LF_OK;
         }
 
@@ -151,6 +153,7 @@ static lf_status_t tagged_ms_dequeue(void *context, uintptr_t *value) {
             if (queue->use_hp) {
                 lf_hp_clear(queue->domain, slot, 0);
             }
+            lf_hp_release(queue->domain, slot);
             return LF_EMPTY;
         }
         packed_next = atomic_load_explicit(&head->next, memory_order_acquire);
@@ -163,6 +166,7 @@ static lf_status_t tagged_ms_dequeue(void *context, uintptr_t *value) {
             if (queue->use_hp) {
                 lf_hp_clear(queue->domain, slot, 0);
             }
+            lf_hp_release(queue->domain, slot);
             return LF_EMPTY;
         }
         if (queue->use_hp) {
@@ -190,6 +194,7 @@ static lf_status_t tagged_ms_dequeue(void *context, uintptr_t *value) {
             } else {
                 lf_hp_retire_deferred(queue->domain, slot, head);
             }
+            lf_hp_release(queue->domain, slot);
             return LF_OK;
         }
         if (queue->use_hp) {

@@ -41,17 +41,18 @@ static lf_status_t treiber_push(void *context, uintptr_t value) {
 static lf_status_t treiber_pop(void *context, uintptr_t *value) {
     lf_treiber_context_t *stack = (lf_treiber_context_t *)context;
     lf_treiber_node_t *head;
+    int slot;
 
     if (value == NULL) {
         return LF_INVALID;
     }
+    slot = lf_hp_slot(stack->domain);
+    if (slot < 0) {
+        return LF_ERROR;
+    }
     for (;;) {
-        int slot = lf_hp_slot(stack->domain);
         void *expected;
 
-        if (slot < 0) {
-            return LF_ERROR;
-        }
         if (stack->use_hp) {
             head = (lf_treiber_node_t *)lf_hp_protect(stack->domain, slot, 0,
                                                       &stack->top);
@@ -63,6 +64,7 @@ static lf_status_t treiber_pop(void *context, uintptr_t *value) {
             if (stack->use_hp) {
                 lf_hp_clear(stack->domain, slot, 0);
             }
+            lf_hp_release(stack->domain, slot);
             return LF_EMPTY;
         }
 
@@ -77,6 +79,7 @@ static lf_status_t treiber_pop(void *context, uintptr_t *value) {
             } else {
                 lf_hp_retire_deferred(stack->domain, slot, head);
             }
+            lf_hp_release(stack->domain, slot);
             return LF_OK;
         }
     }

@@ -19,10 +19,13 @@ invalid input, allocation failure, and unsupported hardware.
 
 The utility layer provides monotonic time, online-CPU discovery, cache-line
 size discovery, and a runtime 128-bit atomic capability check. The memory layer
-adds per-structure hazard-pointer domains and packed tagged pointers. The
-common library is built as `build/liblfcommon.a`; the current executables
-`build/test_foundation`, `build/lf_info`, `build/test_lock_based`,
-`build/test_two_lock_queue` and `build/test_lock_free` link against it.
+adds per-structure hazard-pointer domains and packed tagged pointers. A hazard
+slot is leased for one operation and released on every exit path; its domain
+has 64 slots with two hazard pointers each, and each thread's TLS cache uses
+round-robin eviction when it fills. The common library is built as
+`build/liblfcommon.a`; the current executables `build/test_foundation`,
+`build/lf_info`, `build/test_lock_based`, `build/test_two_lock_queue`,
+`build/test_lock_free` and `build/test_edge_cases` link against it.
 
 Thread pinning, CPU-time accounting, performance counters and sanitizer runs are
 platform-specific. They will be isolated behind small adapters so the same

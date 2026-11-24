@@ -19,9 +19,10 @@ INFO_BIN := $(BUILD_DIR)/lf_info
 LOCK_BIN := $(BUILD_DIR)/test_lock_based
 TWO_LOCK_BIN := $(BUILD_DIR)/test_two_lock_queue
 LOCK_FREE_BIN := $(BUILD_DIR)/test_lock_free
+EDGE_BIN := $(BUILD_DIR)/test_edge_cases
 BENCH_BIN := $(BUILD_DIR)/lf_benchmark
 
-.PHONY: all clean test info stress benchmark benchmark-smoke analyze sanitize help
+.PHONY: all clean test test-edge info stress benchmark benchmark-smoke analyze sanitize help
 
 all: $(LIB)
 
@@ -53,6 +54,10 @@ $(LOCK_FREE_BIN): tests/test_lock_free.c $(HELPER_OBJ) $(LIB_OBJ) $(LIB)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(HELPER_OBJ) $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
+$(EDGE_BIN): tests/test_edge_cases.c $(HELPER_OBJ) $(LIB_OBJ) $(LIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(HELPER_OBJ) $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
+
 $(BENCH_BIN): src/benchmark/main.c $(LIB_OBJ) $(LIB)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
@@ -65,11 +70,16 @@ test: all $(FOUNDATION_BIN) $(LOCK_BIN) $(TWO_LOCK_BIN) $(LOCK_FREE_BIN)
 	$(TWO_LOCK_BIN)
 	$(LOCK_FREE_BIN)
 
+test-edge: all $(EDGE_BIN) $(BENCH_BIN)
+	$(EDGE_BIN)
+	bash tests/test_benchmark_cli.sh
+	python tests/test_analysis_validation.py
+
 info: all $(INFO_BIN)
 	$(INFO_BIN)
 
-stress: test
-	@echo "Correctness stress: lock-based, two-lock and lock-free suites include concurrent and mixed push/pop workloads."
+stress: test test-edge
+	@echo "Correctness stress: base suites plus edge cases, over-subscription, CLI failures, and validator corruption checks."
 
 benchmark: all $(BENCH_BIN)
 	@mkdir -p results/raw
@@ -92,4 +102,4 @@ clean:
 	$(RM) -r $(BUILD_DIR)
 
 help:
-	@echo 'Targets: all, clean, test, info, stress, benchmark, benchmark-smoke, analyze, sanitize, help'
+	@echo 'Targets: all, clean, test, test-edge, info, stress, benchmark, benchmark-smoke, analyze, sanitize, help'

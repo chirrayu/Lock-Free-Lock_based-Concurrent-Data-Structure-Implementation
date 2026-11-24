@@ -43,13 +43,27 @@ Phase 1 foundation checks: PASS
 Phase 2 lock-based checks: PASS (3/3 configurations)
 Phase 3 two-lock queue correctness: PASS
 Phase 4 lock-free checks: PASS (8/8 configurations)
+Edge-case suite: PASS (15/15 configurations)
 REPEATED_SUITE_10_10_PASS
+EDGE_REPEAT pass=10 fail=0
 ```
 
 The suites cover FIFO/LIFO ordering, no-loss/no-duplicate concurrent delivery,
 mutual exclusion, empty/invalid inputs, and overlapping mixed push/pop stress
-for all eight lock-free variants. ThreadSanitizer was not available on this
-MSYS2 build; `benchmarks/run_tsan_linux.sh` is an unexecuted Linux template.
+for all eight lock-free variants. The edge suite adds empty/singleton states,
+null handles, 100 sequential init/destroy cycles, 16-thread concurrent churn,
+32-thread over-subscription, cooperative mixed draining, 200,000-operation
+tag-wrap probes, benchmark CLI failure paths, and in-memory CSV validator
+corruption checks.
+
+Two real lifetime bugs were found by the edge suite and fixed before the final
+measurements: hazard slots were originally claimed permanently and exhausted
+the 64-slot domain across successive 32-thread phases; the per-thread TLS cache
+also returned `LF_ERROR` instead of evicting a stale domain entry. Slots are now
+leased per operation and released on every exit path, and the cache uses
+round-robin eviction. The published CSV files were regenerated with the fixed
+binary. ThreadSanitizer was not available on this MSYS2 build;
+`benchmarks/run_tsan_linux.sh` is an unexecuted Linux template.
 
 ## Performance evidence: Windows/MSYS2 pilot
 
@@ -67,11 +81,11 @@ Descriptive observations from [results.md](results.md):
 
 | Observation | Value |
 |---|---|
-| Highest mean balanced throughput | `mutex-queue`, 1 thread, 11,969,383 ops/s |
-| Highest mean balanced throughput at 8 threads | `ttas-backoff-queue`, 4,796,047 ops/s |
-| Lowest mean balanced p99 latency | `mutex-queue`, 1 thread, 126.9 ns |
-| Lowest mean balanced p99 latency at 8 threads | `treiber-hp`, 14,893.8 ns |
-| Largest mean peak RSS | `tagged-ms-hp`, 8 threads, producer-heavy, 133,133 KiB |
+| Highest mean balanced throughput | `two-lock-queue`, 1 thread, 9,264,627 ops/s |
+| Highest mean balanced throughput at 8 threads | `ttas-backoff-queue`, 5,958,813 ops/s |
+| Lowest mean balanced p99 latency | `two-lock-queue`, 1 thread, 135.2 ns |
+| Lowest mean balanced p99 latency at 8 threads | `ms-hp`, 14,645.0 ns |
+| Largest mean peak RSS | `ms-hp`, 8 threads, producer-heavy, 133,002 KiB |
 
 The producer-heavy workload intentionally retains inserted nodes until destroy,
 so its larger memory footprint is expected and is not by itself a leak
@@ -80,9 +94,10 @@ statistics. Windows CPU time is quantized; impossible CPU-utilization values
 are written as `N/A` rather than silently averaged.
 
 A separate 27-row probe requested `none`, `sequential`, and `spread` pin modes
-with 8 threads. `sequential` produced the highest mean throughput for each of
-the three implementations tested, but the host has heterogeneous logical CPUs
-and achieved affinity was not recorded. This is not a placement recommendation.
+with 8 threads. The highest mean throughput varied by implementation:
+`sequential` for `ms-hp`, and `spread` for both `mutex-queue` and
+`two-lock-queue`. The host has heterogeneous logical CPUs and achieved affinity
+was not recorded, so this is not a placement recommendation.
 
 Figures:
 

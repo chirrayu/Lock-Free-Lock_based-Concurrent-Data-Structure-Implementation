@@ -105,6 +105,7 @@ From an MSYS2 MinGW64 shell:
 make clean
 make
 make test
+make test-edge
 make benchmark
 bash benchmarks/run_windows_pilot.sh
 bash benchmarks/run_pin_probe.sh

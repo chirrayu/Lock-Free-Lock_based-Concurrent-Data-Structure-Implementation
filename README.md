@@ -13,6 +13,8 @@ stacks under reproducible multi-threaded workloads.
   analysis: complete.
 - **Phase 6** — Linux validation protocol and final report: delivered; Linux
   execution is pending a documented Linux host.
+- **Edge-case hardening** — dedicated 15-configuration edge suite and CLI/data
+  validation tests: complete; two hazard-slot lifetime bugs found and fixed.
 
 Implemented: mutex, TTAS and TTAS-with-exponential-backoff locks; a two-lock
 Michael-Scott-style queue; and eight lock-free queue/stack variants using
@@ -38,6 +40,7 @@ make clean
 make
 make info
 make test
+make test-edge
 make stress
 make benchmark
 bash benchmarks/run_windows_pilot.sh
@@ -54,7 +57,9 @@ From PowerShell:
 `make test` runs the foundation test, the Phase 2 lock-based suite, the Phase 3
 two-lock suite, and the Phase 4 lock-free suite. The lock-free suite checks
 FIFO/LIFO ordering, no-loss/no-duplicate delivery, and overlapping mixed
-push/pop workloads for all eight variants.
+push/pop workloads for all eight variants. `make test-edge` adds 15-configuration
+edge coverage, benchmark CLI failure paths, and in-memory corruption checks for
+the CSV validator; `make stress` runs both.
 
 Observed Phase 2/3 output:
 
@@ -91,9 +96,16 @@ Phase 4 lock-free checks: PASS (8/8 configurations)
 ```
 
 These are correctness results only. Hazard-pointer reclamation uses a
-per-structure domain with 64 two-slot thread records, and tagged variants use
-a packed 64-bit address/tag word because 128-bit atomics are not lock-free on
-this host.
+per-structure domain with 64 slots and two hazard pointers per slot. Slots are
+leased for one operation and released on every exit path, so thread turnover
+does not exhaust the domain. Tagged variants use a packed 64-bit address/tag
+word because 128-bit atomics are not lock-free on this host.
+
+The edge suite found two real lifetime bugs: permanently claimed hazard slots
+exhausted the 64-slot domain across successive 32-thread phases, and a full
+per-thread TLS cache returned an error instead of evicting a stale entry. Both
+were fixed; the suite passes 15/15 configurations in 10/10 consecutive runs.
+The benchmark CSV files were regenerated with the fixed binary.
 
 ## Atomics and platform notes
 
@@ -125,9 +137,9 @@ pin_rows_validated=27
 Descriptive observations from that Windows/MSYS2 dataset:
 
 ```text
-Highest mean balanced throughput: mutex-queue, 1 thread, 11,969,383 ops/s
-Lowest mean balanced p99 latency: mutex-queue, 1 thread, 126.9 ns
-Largest mean peak RSS: tagged-ms-hp, 8 threads, producer-heavy, 133,133 KiB
+Highest mean balanced throughput: two-lock-queue, 1 thread, 9,264,627 ops/s
+Lowest mean balanced p99 latency: two-lock-queue, 1 thread, 135.2 ns
+Largest mean peak RSS: ms-hp, 8 threads, producer-heavy, 133,002 KiB
 ```
 
 Latency percentiles are bounded-memory histogram estimates. `cpu_utilization`
@@ -139,6 +151,26 @@ figures. `benchmarks/run_linux_full.sh` is an unexecuted template for the
 Linux research target. The consolidated [final report](docs/final_report.md)
 and [Linux validation protocol](docs/linux_validation.md) state exactly what is
 and is not evidenced here.
+
+## Edge-case coverage
+
+`make test-edge` exercises all 15 implementations with empty/singleton states,
+null handles, invalid output pointers, 100 sequential init/destroy cycles,
+16-thread concurrent churn, 32-thread over-subscription, mixed push/pop draining,
+and 200,000-operation tag-wrap probes for the packed tagged variants. It also
+runs `tests/test_benchmark_cli.sh` (invalid CLI arguments, zero initial size,
+warmups, no-header append) and `tests/test_analysis_validation.py` (in-memory
+CSV corruption checks that never write fake data).
+
+Observed output:
+
+```text
+Edge-case suite: PASS (15/15 configurations)
+cli_csv_rows_validated=5
+BENCHMARK_CLI_EDGE_PASS
+ANALYSIS_EDGE_PASS
+EDGE_REPEAT pass=10 fail=0
+```
 
 ## Layout
 

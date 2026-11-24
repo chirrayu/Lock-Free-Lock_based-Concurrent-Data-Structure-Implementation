@@ -37,99 +37,99 @@ context-switch data are `N/A` here.
 
 | implementation | threads | workload | repetitions | throughput_mean_ops_s | throughput_std_ops_s | latency_p50_mean_ns | latency_p99_mean_ns | cpu_util_mean | peak_rss_mean_kb |
 |---|---|---|---|---|---|---|---|---|---|
-| mutex-queue | 1 | balanced | 10 | 11969382.78 | 587392.38 | 34.98 | 126.93 | 0.93 | 4815.60 |
-| ttas-backoff-queue | 1 | balanced | 10 | 9297344.80 | 1126129.28 | 78.14 | 128.12 | 0.96 | 4869.20 |
-| two-lock-queue | 1 | balanced | 10 | 8010628.17 | 311636.33 | 86.67 | 127.77 | 0.94 | 4878.40 |
-| tagged-ms-hp | 1 | balanced | 10 | 7913529.19 | 809726.51 | 88.99 | 150.59 | 0.94 | 4875.60 |
-| ms-hp | 1 | balanced | 10 | 7021098.22 | 570667.52 | 90.33 | 162.95 | 0.97 | 4893.60 |
-| treiber-hp | 1 | balanced | 10 | 6669463.51 | 899728.08 | 89.76 | 198.86 | 0.95 | 4839.20 |
-| ttas-backoff-queue | 2 | balanced | 10 | 7312681.90 | 185732.69 | 198.79 | 900.74 | 0.98 | 4902.40 |
-| tagged-ms-hp | 2 | balanced | 10 | 7257264.47 | 691183.13 | 195.81 | 553.13 | 0.94 | 4907.20 |
-| ms-hp | 2 | balanced | 10 | 6786079.60 | 605078.85 | 207.45 | 594.53 | 0.97 | 4910.80 |
-| treiber-hp | 2 | balanced | 10 | 6708929.88 | 410205.99 | 163.17 | 968.16 | 0.97 | 4946.40 |
-| mutex-queue | 2 | balanced | 10 | 6685903.90 | 1848822.32 | 144.78 | 985.22 | 0.96 | 4896.80 |
-| two-lock-queue | 2 | balanced | 10 | 6317810.18 | 781885.87 | 187.00 | 1000.01 | 0.94 | 4919.20 |
-| ms-hp | 4 | balanced | 10 | 6636967.56 | 478738.63 | 399.69 | 2247.65 | 0.90 | 5059.60 |
-| ttas-backoff-queue | 4 | balanced | 10 | 6289793.06 | 789988.00 | 311.01 | 8155.80 | 0.98 | 5027.20 |
-| treiber-hp | 4 | balanced | 10 | 6113887.59 | 1287341.97 | 386.27 | 4093.08 | 0.98 | 5007.60 |
-| tagged-ms-hp | 4 | balanced | 10 | 4967667.16 | 398361.27 | 502.06 | 3516.65 | 0.91 | 5046.80 |
-| two-lock-queue | 4 | balanced | 10 | 3457407.51 | 1013343.00 | 369.77 | 19921.69 | 0.74 | 5033.60 |
-| mutex-queue | 4 | balanced | 10 | 3444615.39 | 333676.97 | 117.84 | 26178.09 | 0.48 | 5041.20 |
-| ttas-backoff-queue | 8 | balanced | 10 | 4796047.12 | 217891.02 | 427.34 | 29034.76 | 0.98 | 5080.40 |
-| treiber-hp | 8 | balanced | 10 | 3979942.85 | 241358.37 | 873.92 | 14893.75 | 0.94 | 5130.80 |
-| ms-hp | 8 | balanced | 10 | 3164994.39 | 612229.18 | 1408.28 | 16366.86 | 0.86 | 5362.40 |
-| two-lock-queue | 8 | balanced | 10 | 2878569.43 | 152746.30 | 468.10 | 36467.60 | 0.60 | 5105.20 |
-| tagged-ms-hp | 8 | balanced | 10 | 2368016.58 | 134208.91 | 1883.99 | 20380.56 | 0.88 | 5190.40 |
-| mutex-queue | 8 | balanced | 10 | 2018663.48 | 123851.12 | 458.22 | 47145.62 | 0.53 | 5086.40 |
-| ttas-backoff-queue | 1 | consumer-heavy | 10 | 12876071.09 | 760232.88 | 1.82 | 126.68 | 0.90 | 4794.80 |
-| mutex-queue | 1 | consumer-heavy | 10 | 12627618.31 | 1131401.36 | 21.95 | 126.78 | 0.95 | 4790.80 |
-| tagged-ms-hp | 1 | consumer-heavy | 10 | 10857642.88 | 190862.44 | 71.92 | 127.17 | 0.91 | 4798.80 |
-| treiber-hp | 1 | consumer-heavy | 10 | 10590546.01 | 641443.08 | 62.20 | 127.13 | 0.93 | 4794.80 |
-| two-lock-queue | 1 | consumer-heavy | 10 | 9387881.39 | 181808.20 | 80.97 | 127.21 | 0.89 | 4786.80 |
-| ms-hp | 1 | consumer-heavy | 10 | 9256681.41 | 191492.19 | 78.93 | 127.39 | 0.91 | 4798.80 |
-| ms-hp | 2 | consumer-heavy | 10 | 11735208.24 | 1210724.50 | 106.63 | 501.19 | 0.95 | 4833.20 |
-| treiber-hp | 2 | consumer-heavy | 10 | 8276998.49 | 202996.60 | 117.51 | 802.74 | 0.96 | 4833.60 |
-| ttas-backoff-queue | 2 | consumer-heavy | 10 | 8257162.05 | 247450.16 | 146.13 | 859.20 | 0.97 | 4820.80 |
-| two-lock-queue | 2 | consumer-heavy | 10 | 6699666.27 | 355524.44 | 123.39 | 1111.30 | 0.88 | 4828.40 |
-| mutex-queue | 2 | consumer-heavy | 10 | 6486103.17 | 1752847.78 | 119.89 | 1147.15 | 0.95 | 4818.40 |
-| tagged-ms-hp | 2 | consumer-heavy | 10 | 6139020.01 | 1714321.09 | 227.04 | 943.42 | 0.96 | 4841.60 |
-| ms-hp | 4 | consumer-heavy | 10 | 8745552.48 | 740758.61 | 290.41 | 1780.50 | 0.89 | 4889.60 |
-| treiber-hp | 4 | consumer-heavy | 10 | 7892189.00 | 1116064.11 | 306.43 | 2548.17 | 0.97 | 4879.60 |
-| ttas-backoff-queue | 4 | consumer-heavy | 10 | 7182344.66 | 1042410.98 | 254.43 | 7371.06 | 0.99 | 4861.60 |
-| tagged-ms-hp | 4 | consumer-heavy | 10 | 5397216.83 | 479415.70 | 519.46 | 2845.21 | 0.96 | 4884.80 |
-| two-lock-queue | 4 | consumer-heavy | 10 | 3979051.88 | 204839.55 | 139.71 | 21017.18 | 0.63 | 4872.00 |
-| mutex-queue | 4 | consumer-heavy | 10 | 3847621.34 | 341989.78 | 102.60 | 32675.81 | 0.44 | 4881.20 |
-| ttas-backoff-queue | 8 | consumer-heavy | 10 | 7693021.48 | 501893.80 | 253.26 | 19992.28 | 0.96 | 4983.20 |
-| tagged-ms-hp | 8 | consumer-heavy | 10 | 5561292.37 | 1117858.17 | 1026.78 | 7643.87 | 0.95 | 5014.00 |
-| treiber-hp | 8 | consumer-heavy | 10 | 5208183.74 | 440418.70 | 884.64 | 8038.31 | 0.96 | 4946.40 |
-| ms-hp | 8 | consumer-heavy | 10 | 5176152.11 | 334401.78 | 924.04 | 7488.80 | 0.90 | 5009.20 |
-| two-lock-queue | 8 | consumer-heavy | 10 | 2303638.39 | 100663.67 | 369.13 | 53689.12 | 0.55 | 4948.80 |
-| mutex-queue | 8 | consumer-heavy | 10 | 2231176.88 | 113037.06 | 273.04 | 48352.44 | 0.53 | 4952.80 |
-| mutex-queue | 1 | producer-heavy | 10 | 10032039.53 | 672713.03 | 74.35 | 128.74 | 0.93 | 20740.00 |
-| ttas-backoff-queue | 1 | producer-heavy | 10 | 9619235.85 | 209441.36 | 71.34 | 128.00 | 0.89 | 20736.00 |
-| treiber-hp | 1 | producer-heavy | 10 | 8511758.65 | 203666.68 | 72.37 | 127.60 | 0.94 | 20707.60 |
-| tagged-ms-hp | 1 | producer-heavy | 10 | 8462694.29 | 177612.74 | 86.03 | 134.46 | 0.93 | 20707.60 |
-| ms-hp | 1 | producer-heavy | 10 | 7622590.53 | 150363.66 | 89.16 | 145.82 | 0.95 | 20715.20 |
-| two-lock-queue | 1 | producer-heavy | 10 | 7445639.11 | 228891.99 | 88.15 | 190.79 | 0.94 | 20748.00 |
-| treiber-hp | 2 | producer-heavy | 10 | 8540056.98 | 894651.31 | 111.53 | 908.06 | 0.96 | 36626.80 |
-| ms-hp | 2 | producer-heavy | 10 | 7700717.30 | 4327380.66 | 238.70 | 788.19 | 0.97 | 36774.80 |
-| ttas-backoff-queue | 2 | producer-heavy | 10 | 7635426.89 | 327607.95 | 172.30 | 895.48 | 0.98 | 36667.20 |
-| mutex-queue | 2 | producer-heavy | 10 | 6220442.50 | 1600281.50 | 143.07 | 943.04 | 0.96 | 36726.40 |
-| two-lock-queue | 2 | producer-heavy | 10 | 6047577.47 | 490256.73 | 135.52 | 1222.41 | 0.94 | 36647.60 |
-| tagged-ms-hp | 2 | producer-heavy | 10 | 5527622.98 | 1421274.86 | 269.76 | 935.05 | 0.96 | 36750.00 |
-| treiber-hp | 4 | producer-heavy | 10 | 7262449.81 | 1490654.27 | 271.61 | 4387.28 | 0.98 | 68344.80 |
-| ttas-backoff-queue | 4 | producer-heavy | 10 | 6591118.37 | 559764.91 | 305.16 | 7144.17 | 0.97 | 68640.00 |
-| ms-hp | 4 | producer-heavy | 10 | 6086638.76 | 603793.37 | 446.49 | 2591.99 | 0.94 | 68706.00 |
-| two-lock-queue | 4 | producer-heavy | 10 | 3792767.12 | 424050.36 | 203.75 | 18959.84 | 0.65 | 68512.40 |
-| tagged-ms-hp | 4 | producer-heavy | 10 | 3530378.00 | 389684.56 | 883.36 | 4045.40 | 0.98 | 68826.40 |
-| mutex-queue | 4 | producer-heavy | 10 | 3200289.43 | 532688.05 | 122.98 | 28990.18 | 0.45 | 68541.20 |
-| ttas-backoff-queue | 8 | producer-heavy | 10 | 5381436.87 | 789045.61 | 372.18 | 26631.16 | 0.97 | 132437.20 |
-| treiber-hp | 8 | producer-heavy | 10 | 3893777.47 | 472164.13 | 759.63 | 21458.76 | 0.94 | 131722.00 |
-| ms-hp | 8 | producer-heavy | 10 | 2965188.52 | 196886.74 | 1620.89 | 15038.23 | 0.91 | 133038.00 |
-| tagged-ms-hp | 8 | producer-heavy | 10 | 2940014.29 | 1039255.49 | 1844.66 | 19679.73 | 0.93 | 133132.80 |
-| two-lock-queue | 8 | producer-heavy | 10 | 2135875.85 | 94122.72 | 479.60 | 53642.04 | 0.57 | 132066.80 |
-| mutex-queue | 8 | producer-heavy | 10 | 1870850.62 | 97649.77 | 452.76 | 51484.82 | 0.53 | 131934.80 |
+| two-lock-queue | 1 | balanced | 10 | 9264626.53 | 442185.27 | 81.04 | 135.25 | 0.96 | 4874.40 |
+| ttas-backoff-queue | 1 | balanced | 10 | 7513482.91 | 1174183.18 | 86.78 | 147.37 | 0.95 | 4873.20 |
+| mutex-queue | 1 | balanced | 10 | 7299839.94 | 754261.28 | 90.04 | 158.18 | 0.98 | 4812.80 |
+| treiber-hp | 1 | balanced | 10 | 6636087.10 | 1073566.06 | 91.07 | 171.19 | 0.95 | 4846.80 |
+| ms-hp | 1 | balanced | 10 | 6287839.57 | 529285.99 | 97.24 | 232.12 | 0.96 | 4881.60 |
+| tagged-ms-hp | 1 | balanced | 10 | 5927247.43 | 641062.58 | 101.92 | 249.30 | 0.96 | 4867.60 |
+| treiber-hp | 2 | balanced | 10 | 6503686.89 | 2070655.28 | 170.19 | 981.71 | 0.97 | 4882.80 |
+| two-lock-queue | 2 | balanced | 10 | 6343263.22 | 1555140.91 | 179.76 | 1101.97 | 0.98 | 4902.40 |
+| mutex-queue | 2 | balanced | 10 | 6174183.99 | 2770685.48 | 196.25 | 1505.62 | 0.95 | 4888.80 |
+| ttas-backoff-queue | 2 | balanced | 10 | 6154204.50 | 320671.18 | 238.07 | 976.51 | 0.98 | 4903.20 |
+| tagged-ms-hp | 2 | balanced | 10 | 5174728.82 | 2280325.30 | 354.57 | 1225.20 | 0.98 | 4913.60 |
+| ms-hp | 2 | balanced | 10 | 4750082.18 | 1450034.11 | 327.42 | 1072.94 | 0.97 | 4906.40 |
+| ttas-backoff-queue | 4 | balanced | 10 | 5504957.05 | 614524.66 | 345.47 | 10317.81 | 0.97 | 5064.80 |
+| treiber-hp | 4 | balanced | 10 | 5269246.68 | 784658.55 | 452.67 | 3809.19 | 0.96 | 5002.00 |
+| two-lock-queue | 4 | balanced | 10 | 4553632.50 | 443282.97 | 248.50 | 14139.18 | 0.74 | 5062.40 |
+| ms-hp | 4 | balanced | 10 | 3856475.63 | 172594.20 | 781.59 | 3335.87 | 0.92 | 5073.60 |
+| tagged-ms-hp | 4 | balanced | 10 | 3133547.31 | 506240.07 | 1041.07 | 3941.00 | 0.96 | 5055.60 |
+| mutex-queue | 4 | balanced | 10 | 2500496.15 | 243844.74 | 203.86 | 32382.69 | 0.53 | 5062.80 |
+| ttas-backoff-queue | 8 | balanced | 10 | 5958812.61 | 468003.00 | 343.15 | 24662.99 | 0.96 | 5161.20 |
+| treiber-hp | 8 | balanced | 10 | 3689393.79 | 213790.59 | 1041.33 | 14781.73 | 0.93 | 5166.00 |
+| two-lock-queue | 8 | balanced | 10 | 2653759.26 | 121633.81 | 481.60 | 40758.57 | 0.60 | 5239.60 |
+| ms-hp | 8 | balanced | 10 | 2369268.34 | 162400.04 | 2315.48 | 14645.04 | 0.84 | 5297.20 |
+| tagged-ms-hp | 8 | balanced | 10 | 2136089.30 | 145613.69 | 2451.94 | 18419.25 | 0.86 | 5312.00 |
+| mutex-queue | 8 | balanced | 10 | 1256047.08 | 45463.67 | 707.50 | 67993.56 | 0.53 | 5111.60 |
+| ttas-backoff-queue | 1 | consumer-heavy | 10 | 11021178.28 | 384883.06 | 54.28 | 126.88 | 0.96 | 4798.80 |
+| two-lock-queue | 1 | consumer-heavy | 10 | 9818456.01 | 463223.42 | 78.30 | 127.11 | 0.94 | 4806.80 |
+| treiber-hp | 1 | consumer-heavy | 10 | 8970894.16 | 352448.51 | 27.31 | 129.57 | 0.91 | 4794.80 |
+| mutex-queue | 1 | consumer-heavy | 10 | 8674660.86 | 546843.09 | 83.35 | 127.39 | 0.97 | 4790.80 |
+| ms-hp | 1 | consumer-heavy | 10 | 7963983.48 | 277425.79 | 90.01 | 158.44 | 0.96 | 4798.80 |
+| tagged-ms-hp | 1 | consumer-heavy | 10 | 6968967.49 | 211857.82 | 94.44 | 236.45 | 0.96 | 4794.80 |
+| ttas-backoff-queue | 2 | consumer-heavy | 10 | 7294583.14 | 944916.72 | 173.27 | 921.02 | 0.99 | 4830.80 |
+| two-lock-queue | 2 | consumer-heavy | 10 | 6644121.18 | 443756.51 | 126.03 | 1007.38 | 0.96 | 4830.80 |
+| ms-hp | 2 | consumer-heavy | 10 | 6442567.90 | 3355310.74 | 279.57 | 836.85 | 0.96 | 4830.40 |
+| mutex-queue | 2 | consumer-heavy | 10 | 6184516.08 | 2740976.55 | 158.91 | 1631.53 | 0.96 | 4830.80 |
+| tagged-ms-hp | 2 | consumer-heavy | 10 | 6166250.01 | 1680892.81 | 262.75 | 839.18 | 0.98 | 4849.60 |
+| treiber-hp | 2 | consumer-heavy | 10 | 6080028.96 | 1489153.93 | 238.25 | 1067.95 | 0.97 | 4824.00 |
+| ttas-backoff-queue | 4 | consumer-heavy | 10 | 9369700.47 | 721219.60 | 182.68 | 5754.43 | 0.98 | 4874.00 |
+| treiber-hp | 4 | consumer-heavy | 10 | 5936984.29 | 1254879.39 | 505.69 | 2544.97 | 0.96 | 4898.80 |
+| two-lock-queue | 4 | consumer-heavy | 10 | 4813111.18 | 458068.23 | 137.08 | 15318.70 | 0.63 | 4878.40 |
+| tagged-ms-hp | 4 | consumer-heavy | 10 | 3807393.38 | 468780.62 | 776.73 | 3255.95 | 0.88 | 4899.20 |
+| mutex-queue | 4 | consumer-heavy | 10 | 3126875.96 | 361878.34 | 112.00 | 33667.53 | 0.48 | 4886.00 |
+| ms-hp | 4 | consumer-heavy | 10 | 3097981.99 | 207736.66 | 955.80 | 3804.99 | 0.93 | 4896.80 |
+| ttas-backoff-queue | 8 | consumer-heavy | 10 | 6822418.47 | 409034.33 | 293.77 | 23823.72 | 0.98 | 5010.80 |
+| treiber-hp | 8 | consumer-heavy | 10 | 4446538.45 | 362892.48 | 1284.00 | 7699.67 | 0.93 | 5000.80 |
+| ms-hp | 8 | consumer-heavy | 10 | 3318680.11 | 164270.54 | 1806.46 | 7896.09 | 0.91 | 5044.80 |
+| tagged-ms-hp | 8 | consumer-heavy | 10 | 2656099.25 | 164327.14 | 1773.25 | 10471.69 | 0.77 | 5018.00 |
+| two-lock-queue | 8 | consumer-heavy | 10 | 2269145.63 | 110967.91 | 388.92 | 51948.33 | 0.56 | 4974.80 |
+| mutex-queue | 8 | consumer-heavy | 10 | 1498965.68 | 69247.82 | 415.38 | 66196.32 | 0.50 | 4956.40 |
+| ttas-backoff-queue | 1 | producer-heavy | 10 | 8790798.12 | 259333.29 | 59.33 | 140.63 | 0.97 | 20748.00 |
+| two-lock-queue | 1 | producer-heavy | 10 | 8095848.33 | 398405.30 | 86.10 | 163.16 | 0.96 | 20745.20 |
+| treiber-hp | 1 | producer-heavy | 10 | 7913770.13 | 458763.76 | 84.73 | 136.79 | 0.96 | 20696.00 |
+| mutex-queue | 1 | producer-heavy | 10 | 7215649.01 | 448958.13 | 89.82 | 193.60 | 0.94 | 20740.00 |
+| ms-hp | 1 | producer-heavy | 10 | 6600077.27 | 166251.65 | 95.71 | 224.22 | 0.93 | 20715.20 |
+| tagged-ms-hp | 1 | producer-heavy | 10 | 5911792.58 | 113011.02 | 99.73 | 251.01 | 0.97 | 20699.20 |
+| treiber-hp | 2 | producer-heavy | 10 | 7406155.51 | 3279615.88 | 149.67 | 1262.98 | 0.94 | 36557.20 |
+| ttas-backoff-queue | 2 | producer-heavy | 10 | 7040396.61 | 2097817.58 | 203.05 | 889.05 | 0.99 | 36723.60 |
+| two-lock-queue | 2 | producer-heavy | 10 | 6543435.02 | 2085673.86 | 156.71 | 1215.45 | 0.96 | 36750.00 |
+| ms-hp | 2 | producer-heavy | 10 | 5945684.09 | 2545731.37 | 282.05 | 846.89 | 0.98 | 36664.00 |
+| mutex-queue | 2 | producer-heavy | 10 | 5696387.96 | 2168106.33 | 169.62 | 1529.05 | 0.95 | 36725.60 |
+| tagged-ms-hp | 2 | producer-heavy | 10 | 5644908.65 | 2356018.55 | 320.29 | 958.42 | 0.97 | 36738.00 |
+| treiber-hp | 4 | producer-heavy | 10 | 6643092.16 | 876287.63 | 287.51 | 4167.53 | 0.96 | 68404.00 |
+| ttas-backoff-queue | 4 | producer-heavy | 10 | 6613316.31 | 1317081.28 | 301.84 | 8651.84 | 0.97 | 68874.40 |
+| two-lock-queue | 4 | producer-heavy | 10 | 3785657.61 | 299241.73 | 204.64 | 17201.27 | 0.66 | 68562.80 |
+| tagged-ms-hp | 4 | producer-heavy | 10 | 3111080.94 | 407609.09 | 1026.65 | 3853.61 | 0.93 | 68944.40 |
+| mutex-queue | 4 | producer-heavy | 10 | 2498712.22 | 182074.68 | 178.43 | 32428.81 | 0.53 | 68521.20 |
+| ms-hp | 4 | producer-heavy | 10 | 2319673.26 | 516266.88 | 1268.25 | 4256.20 | 0.83 | 68841.20 |
+| ttas-backoff-queue | 8 | producer-heavy | 10 | 4903355.45 | 726430.21 | 413.67 | 27996.59 | 0.95 | 132349.20 |
+| treiber-hp | 8 | producer-heavy | 10 | 4012690.59 | 548787.87 | 694.90 | 18154.92 | 0.92 | 131828.40 |
+| ms-hp | 8 | producer-heavy | 10 | 2303245.67 | 165938.71 | 2509.21 | 15613.47 | 0.93 | 133002.00 |
+| two-lock-queue | 8 | producer-heavy | 10 | 2086171.54 | 161318.22 | 504.30 | 53715.63 | 0.57 | 132146.00 |
+| tagged-ms-hp | 8 | producer-heavy | 10 | 1766232.63 | 88213.94 | 2708.25 | 25660.93 | 0.81 | 132954.40 |
+| mutex-queue | 8 | producer-heavy | 10 | 1282657.81 | 40199.35 | 579.44 | 69641.00 | 0.51 | 131982.80 |
 
 ## Observations from this dataset
 
-- Highest mean balanced throughput in this dataset: **mutex-queue** with 1 thread at 11,969,383 ops/s.
-- Lowest mean balanced p99 latency in this dataset: **mutex-queue** with 1 thread at 126.9 ns.
-- Largest mean peak RSS in this dataset: **tagged-ms-hp** with 8 threads under producer-heavy at 133,133 KiB. Producer-heavy runs retain more inserted nodes until destruction, so higher memory use there is expected and is not by itself a leak diagnosis.
+- Highest mean balanced throughput in this dataset: **two-lock-queue** with 1 thread at 9,264,627 ops/s.
+- Lowest mean balanced p99 latency in this dataset: **two-lock-queue** with 1 thread at 135.2 ns.
+- Largest mean peak RSS in this dataset: **ms-hp** with 8 threads under producer-heavy at 133,002 KiB. Producer-heavy runs retain more inserted nodes until destruction, so higher memory use there is expected and is not by itself a leak diagnosis.
 - These are descriptive observations from one Windows/MSYS2 host with unpinned heterogeneous logical CPUs; they are not general performance conclusions.
 
 ## Pinning probe
 
 | implementation | pin_mode | repetitions | throughput_mean |
 |---|---|---|---|
-| ms-hp | none | 3 | 2989615.41 |
-| ms-hp | sequential | 3 | 3866520.72 |
-| ms-hp | spread | 3 | 3291956.43 |
-| mutex-queue | none | 3 | 1588170.90 |
-| mutex-queue | sequential | 3 | 2068966.51 |
-| mutex-queue | spread | 3 | 1955219.73 |
-| two-lock-queue | none | 3 | 2239545.98 |
-| two-lock-queue | sequential | 3 | 3055236.59 |
-| two-lock-queue | spread | 3 | 2950012.25 |
+| ms-hp | none | 3 | 1973947.58 |
+| ms-hp | sequential | 3 | 2099738.06 |
+| ms-hp | spread | 3 | 1942016.39 |
+| mutex-queue | none | 3 | 1281161.81 |
+| mutex-queue | sequential | 3 | 1223411.41 |
+| mutex-queue | spread | 3 | 1303491.75 |
+| two-lock-queue | none | 3 | 1904682.43 |
+| two-lock-queue | sequential | 3 | 1943155.01 |
+| two-lock-queue | spread | 3 | 1952411.17 |
 
 Pin modes were **requested** and recorded in the CSV. Achieved affinity was not recorded, so no claim about actual CPU placement is made. This host has heterogeneous logical CPUs.
 

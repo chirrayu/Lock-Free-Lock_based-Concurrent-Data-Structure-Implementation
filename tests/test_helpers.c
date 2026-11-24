@@ -6,6 +6,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #define HELPER_MAX_THREADS 64U
@@ -20,6 +21,7 @@ typedef struct {
     unsigned ops_per_thread;
     unsigned total_values;
     atomic_uchar *seen;
+    atomic_uint *remaining;
 } helper_worker_arg_t;
 
 int lf_test_queue_fifo(lf_queue_handle_t *queue, unsigned count) {
@@ -199,37 +201,63 @@ static void *helper_mixed_worker(void *arg) {
             ? lf_queue_enqueue((lf_queue_handle_t *)worker_arg->structure, value)
             : lf_stack_push((lf_stack_t *)worker_arg->structure, value);
         if (status != LF_OK) {
+            (void)fprintf(stderr, "mixed worker: push status %d\n",
+                          (int)status);
             return (void *)1;
         }
     }
 
-    for (i = 0U; i < worker_arg->ops_per_thread; ++i) {
+    /*
+     * Drain cooperatively. A fixed per-thread pop quota is unfair under
+     * over-subscription: a descheduled thread can find the stack already
+     * drained by faster threads and then spin forever. The shared counter
+     * tracks removals still outstanding; any thread may remove any value.
+     */
+    for (;;) {
         uintptr_t value = 0U;
         lf_status_t status;
         unsigned spins = 0U;
 
-        for (;;) {
-            status = worker_arg->is_queue
-                ? lf_queue_dequeue((lf_queue_handle_t *)worker_arg->structure,
-                                   &value)
-                : lf_stack_pop((lf_stack_t *)worker_arg->structure, &value);
-            if (status == LF_OK) {
-                break;
-            }
-            if (status != LF_EMPTY) {
-                return (void *)1;
-            }
-            lf_cpu_relax();
-            if (++spins == HELPER_EMPTY_SPIN_LIMIT) {
-                return (void *)1;
-            }
+        if (atomic_load_explicit(worker_arg->remaining, memory_order_acquire) ==
+            0U) {
+            break;
         }
-        if (value == 0U || value > (uintptr_t)worker_arg->total_values) {
+        status = worker_arg->is_queue
+            ? lf_queue_dequeue((lf_queue_handle_t *)worker_arg->structure,
+                               &value)
+            : lf_stack_pop((lf_stack_t *)worker_arg->structure, &value);
+        if (status == LF_OK) {
+            (void)atomic_fetch_sub_explicit(worker_arg->remaining, 1U,
+                                            memory_order_acq_rel);
+            if (value == 0U || value > (uintptr_t)worker_arg->total_values) {
+                (void)fprintf(stderr,
+                              "mixed worker: invalid value %llu\n",
+                              (unsigned long long)value);
+                return (void *)1;
+            }
+            if (atomic_exchange_explicit(&worker_arg->seen[value],
+                                         (unsigned char)1,
+                                         memory_order_relaxed) !=
+                (unsigned char)0) {
+                (void)fprintf(stderr,
+                              "mixed worker: duplicate value %llu\n",
+                              (unsigned long long)value);
+                return (void *)1;
+            }
+            continue;
+        }
+        if (status != LF_EMPTY) {
+            (void)fprintf(stderr, "mixed worker: unexpected status %d\n",
+                          (int)status);
             return (void *)1;
         }
-        if (atomic_exchange_explicit(&worker_arg->seen[value],
-                                     (unsigned char)1,
-                                     memory_order_relaxed) != (unsigned char)0) {
+        if (atomic_load_explicit(worker_arg->remaining, memory_order_acquire) ==
+            0U) {
+            break;
+        }
+        lf_cpu_relax();
+        if (++spins == HELPER_EMPTY_SPIN_LIMIT) {
+            (void)fprintf(stderr, "mixed worker: empty spin timeout\n");
             return (void *)1;
         }
     }
@@ -242,6 +270,7 @@ static int helper_mixed(void *structure, int is_queue, unsigned threads,
     atomic_uchar *seen = (atomic_uchar *)lf_calloc((size_t)total + 1U,
                                                   sizeof(*seen));
     helper_worker_arg_t args[HELPER_MAX_THREADS];
+    atomic_uint remaining;
     uintptr_t value = 0U;
     unsigned i;
     int result = -1;
@@ -253,6 +282,7 @@ static int helper_mixed(void *structure, int is_queue, unsigned threads,
     for (i = 0U; i <= total; ++i) {
         atomic_init(&seen[i], (unsigned char)0);
     }
+    atomic_init(&remaining, total);
     for (i = 0U; i < threads; ++i) {
         args[i].structure = structure;
         args[i].is_queue = is_queue;
@@ -260,6 +290,7 @@ static int helper_mixed(void *structure, int is_queue, unsigned threads,
         args[i].ops_per_thread = ops_per_thread;
         args[i].total_values = total;
         args[i].seen = seen;
+        args[i].remaining = &remaining;
     }
 
     if (helper_run_phase(helper_mixed_worker, args, threads) != 0) {
@@ -269,15 +300,23 @@ static int helper_mixed(void *structure, int is_queue, unsigned threads,
     for (i = 1U; i <= total; ++i) {
         if (atomic_load_explicit(&seen[i], memory_order_relaxed) !=
             (unsigned char)1) {
+            (void)fprintf(stderr, "mixed helper: missing value %u\n", i);
             result = -1;
             break;
         }
+    }
+    if (result == 0 &&
+        atomic_load_explicit(&remaining, memory_order_acquire) != 0U) {
+        (void)fprintf(stderr, "mixed helper: remaining counter nonzero\n");
+        result = -1;
     }
     if (result == 0) {
         lf_status_t status = is_queue
             ? lf_queue_dequeue((lf_queue_handle_t *)structure, &value)
             : lf_stack_pop((lf_stack_t *)structure, &value);
         if (status != LF_EMPTY) {
+            (void)fprintf(stderr, "mixed helper: final status %d\n",
+                          (int)status);
             result = -1;
         }
     }

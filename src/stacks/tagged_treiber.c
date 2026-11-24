@@ -59,19 +59,20 @@ static lf_status_t tagged_treiber_push(void *context, uintptr_t value) {
 static lf_status_t tagged_treiber_pop(void *context, uintptr_t *value) {
     lf_tagged_treiber_context_t *stack = (lf_tagged_treiber_context_t *)context;
     lf_tagged_treiber_node_t *head;
+    int slot;
 
     if (value == NULL) {
         return LF_INVALID;
     }
+    slot = lf_hp_slot(stack->domain);
+    if (slot < 0) {
+        return LF_ERROR;
+    }
     for (;;) {
-        int slot = lf_hp_slot(stack->domain);
         lf_tagged_ptr_t packed;
         lf_tagged_ptr_t expected;
         lf_tagged_ptr_t next_packed;
 
-        if (slot < 0) {
-            return LF_ERROR;
-        }
         if (stack->use_hp) {
             for (;;) {
                 packed = atomic_load_explicit(&stack->top,
@@ -79,6 +80,7 @@ static lf_status_t tagged_treiber_pop(void *context, uintptr_t *value) {
                 head = (lf_tagged_treiber_node_t *)lf_tagged_pointer(packed);
                 if (head == NULL) {
                     lf_hp_clear(stack->domain, slot, 0);
+                    lf_hp_release(stack->domain, slot);
                     return LF_EMPTY;
                 }
                 lf_hp_set(stack->domain, slot, 0, head);
@@ -91,6 +93,7 @@ static lf_status_t tagged_treiber_pop(void *context, uintptr_t *value) {
             packed = atomic_load_explicit(&stack->top, memory_order_acquire);
             head = (lf_tagged_treiber_node_t *)lf_tagged_pointer(packed);
             if (head == NULL) {
+                lf_hp_release(stack->domain, slot);
                 return LF_EMPTY;
             }
         }
@@ -107,6 +110,7 @@ static lf_status_t tagged_treiber_pop(void *context, uintptr_t *value) {
             } else {
                 lf_hp_retire_deferred(stack->domain, slot, head);
             }
+            lf_hp_release(stack->domain, slot);
             return LF_OK;
         }
     }

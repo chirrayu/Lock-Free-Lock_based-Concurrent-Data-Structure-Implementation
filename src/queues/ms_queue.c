@@ -64,6 +64,7 @@ static lf_status_t ms_enqueue(void *context, uintptr_t value) {
                 if (queue->use_hp) {
                     lf_hp_clear(queue->domain, slot, 0);
                 }
+                lf_hp_release(queue->domain, slot);
                 return LF_OK;
             }
         } else {
@@ -108,6 +109,7 @@ static lf_status_t ms_dequeue(void *context, uintptr_t *value) {
             if (queue->use_hp) {
                 lf_hp_clear(queue->domain, slot, 0);
             }
+            lf_hp_release(queue->domain, slot);
             return LF_EMPTY;
         }
         if (queue->use_hp) {
@@ -134,6 +136,7 @@ static lf_status_t ms_dequeue(void *context, uintptr_t *value) {
             } else {
                 lf_hp_retire_deferred(queue->domain, slot, head);
             }
+            lf_hp_release(queue->domain, slot);
             return LF_OK;
         }
         if (queue->use_hp) {

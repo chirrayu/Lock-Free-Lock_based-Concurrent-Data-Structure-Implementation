@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define LF_HP_TLS_ENTRIES 8U
+#define LF_HP_TLS_ENTRIES LF_HP_MAX_THREADS
 
 typedef struct {
     void *head;
@@ -23,6 +23,7 @@ typedef struct {
 
 static _Thread_local lf_hp_tls_entry_t tls_entries[LF_HP_TLS_ENTRIES];
 static _Thread_local unsigned tls_entry_count;
+static _Thread_local unsigned tls_evict_cursor;
 static _Thread_local unsigned tls_owner_token;
 static atomic_uint lf_hp_next_token = 1U;
 
@@ -97,7 +98,6 @@ int lf_hp_slot(lf_hazard_domain_t *domain) {
         if (atomic_compare_exchange_strong_explicit(
                 &domain->claimed[(unsigned)slot], &expected, token,
                 memory_order_acq_rel, memory_order_relaxed)) {
-            domain->retire[(unsigned)slot].count = 0U;
             return slot;
         }
         /* Cached slot belongs to another thread in this domain. Reuse entry. */
@@ -105,17 +105,22 @@ int lf_hp_slot(lf_hazard_domain_t *domain) {
         break;
     }
 
+    if (tls_index >= LF_HP_TLS_ENTRIES) {
+        /*
+         * No cached entry for this domain and no spare entry. Overwrite a
+         * round-robin entry instead of failing the operation. The old domain
+         * may already have been freed, so its claimed slot is not touched here;
+         * live domains are always released explicitly by lf_hp_release().
+         */
+        tls_index = tls_evict_cursor % tls_entry_count;
+        tls_evict_cursor = (tls_evict_cursor + 1U) % tls_entry_count;
+    }
+
     for (i = 0U; i < LF_HP_MAX_THREADS; ++i) {
         unsigned expected = 0U;
         if (atomic_compare_exchange_strong_explicit(
                 &domain->claimed[i], &expected, token,
                 memory_order_acq_rel, memory_order_relaxed)) {
-            if (tls_index >= LF_HP_TLS_ENTRIES) {
-                atomic_store_explicit(&domain->claimed[i], 0U,
-                                      memory_order_release);
-                return -1;
-            }
-            domain->retire[i].count = 0U;
             tls_entries[tls_index].domain = domain;
             tls_entries[tls_index].slot = (int)i;
             if (tls_index == tls_entry_count) {
@@ -125,6 +130,20 @@ int lf_hp_slot(lf_hazard_domain_t *domain) {
         }
     }
     return -1;
+}
+
+void lf_hp_release(lf_hazard_domain_t *domain, int slot) {
+    if (domain == NULL || slot < 0 || (unsigned)slot >= LF_HP_MAX_THREADS) {
+        return;
+    }
+    if (atomic_load_explicit(&domain->claimed[(unsigned)slot],
+                             memory_order_acquire) != lf_hp_owner_token()) {
+        return;
+    }
+    lf_hp_clear(domain, slot, 0);
+    lf_hp_clear(domain, slot, 1);
+    atomic_store_explicit(&domain->claimed[(unsigned)slot], 0U,
+                          memory_order_release);
 }
 
 void lf_hp_set(lf_hazard_domain_t *domain, int slot, unsigned index, void *ptr) {
