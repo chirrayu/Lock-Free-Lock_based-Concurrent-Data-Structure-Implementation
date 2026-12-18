@@ -40,9 +40,13 @@ times:
 
 ```text
 Phase 1 foundation checks: PASS
+  workers=18 increments=18000 monotonic_ns=<host timestamp>
 Phase 2 lock-based checks: PASS (3/3 configurations)
+  threads=8 lock_iterations=20000 ds_ops_per_thread=5000 order_count=1024
 Phase 3 two-lock queue correctness: PASS
+  threads=8 ops_per_thread=5000 fill_count=1024
 Phase 4 lock-free checks: PASS (8/8 configurations)
+  threads=8 ops_per_thread=5000 mixed_threads=16 mixed_ops_per_thread=2000 order_count=1024
 Edge-case suite: PASS (15/15 configurations)
 REPEATED_SUITE_10_10_PASS
 EDGE_REPEAT pass=10 fail=0

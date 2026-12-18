@@ -10,6 +10,8 @@
 #define FILL_COUNT 1024U
 #define OPS_PER_THREAD 50000U
 #define MAX_MEASURE_THREADS 16U
+#define CORRECTNESS_THREADS 8U
+#define CORRECTNESS_OPS_PER_THREAD 5000U
 
 static pthread_barrier_t contention_barrier;
 
@@ -115,10 +117,13 @@ int main(void) {
         return EXIT_FAILURE;
     }
     ok &= lf_test_queue_fifo(&two_lock, FILL_COUNT) == 0;
-    ok &= lf_test_concurrent_queue(&two_lock, 8U, 5000U) == 0;
+    ok &= lf_test_concurrent_queue(&two_lock, CORRECTNESS_THREADS,
+                                   CORRECTNESS_OPS_PER_THREAD) == 0;
     lf_queue_destroy(&two_lock);
 
     printf("Phase 3 two-lock queue correctness: %s\n", ok ? "PASS" : "FAIL");
+    printf("  threads=%u ops_per_thread=%u fill_count=%u\n",
+           CORRECTNESS_THREADS, CORRECTNESS_OPS_PER_THREAD, FILL_COUNT);
     if (!ok) {
         return EXIT_FAILURE;
     }

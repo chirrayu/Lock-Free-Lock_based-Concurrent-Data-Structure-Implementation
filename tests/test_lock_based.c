@@ -111,5 +111,7 @@ int main(void) {
 
     printf("Phase 2 lock-based checks: %s (%u/%u configurations)\n",
            passed == 3U ? "PASS" : "FAIL", passed, 3U);
+    printf("  threads=%u lock_iterations=%u ds_ops_per_thread=%u order_count=%u\n",
+           THREAD_COUNT, LOCK_ITERATIONS, OPS_PER_THREAD, ORDER_COUNT);
     return passed == 3U ? EXIT_SUCCESS : EXIT_FAILURE;
 }

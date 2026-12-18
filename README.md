@@ -68,7 +68,9 @@ Observed Phase 2/3 output:
   ttas           PASS
   ttas-backoff   PASS
 Phase 2 lock-based checks: PASS (3/3 configurations)
+  threads=8 lock_iterations=20000 ds_ops_per_thread=5000 order_count=1024
 Phase 3 two-lock queue correctness: PASS
+  threads=8 ops_per_thread=5000 fill_count=1024
 Preliminary contention probe (not benchmark data):
   threads=1 mutex= 23819732 ops/s two-lock= 23806123 ops/s
   threads=2 mutex=  5203766 ops/s two-lock=  6402684 ops/s
@@ -93,6 +95,7 @@ Observed Phase 4 output:
   tagged-ms            PASS
   tagged-ms-hp         PASS
 Phase 4 lock-free checks: PASS (8/8 configurations)
+  threads=8 ops_per_thread=5000 mixed_threads=16 mixed_ops_per_thread=2000 order_count=1024
 ```
 
 These are correctness results only. Hazard-pointer reclamation uses a
@@ -188,3 +191,5 @@ docs/     architecture, environment, algorithms, methodology, results, final rep
 
 No placeholder benchmark results are generated. All reported values must come
 from executed commands and recorded hardware/toolchain facts.
+#   L o c k - F r e e - L o c k _ b a s e d - C o n c u r r e n t - D a t a - S t r u c t u r e - I m p l e m e n t a t i o n  
+ 

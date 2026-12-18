@@ -106,5 +106,8 @@ int main(void) {
 
     printf("Phase 4 lock-free checks: %s (%u/%u configurations)\n",
            passed == total ? "PASS" : "FAIL", passed, total);
+    printf("  threads=%u ops_per_thread=%u mixed_threads=%u mixed_ops_per_thread=%u order_count=%u\n",
+           THREAD_COUNT, OPS_PER_THREAD, MIXED_THREAD_COUNT,
+           MIXED_OPS_PER_THREAD, ORDER_COUNT);
     return passed == total ? EXIT_SUCCESS : EXIT_FAILURE;
 }
